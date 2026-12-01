@@ -4,6 +4,8 @@ const { join } = require('node:path')
 
 function boot (source) {
   const rows = new Map()
+  const preferences = {}
+  const externalLinks = []
   const core = 'https://atomicdata.dev/properties/'
   const table = 'https://atomic.example/notes'
   const rowClass = table + '/note'
@@ -40,19 +42,30 @@ function boot (source) {
 
   // A new view instance is tested in a clean document with the same saved rows.
   window.addEventListener('message', ({ data }) => {
-    if (data === 'saved-rows') window.parent.postMessage([...rows], '*')
+    if (data === 'saved-state') window.parent.postMessage({ rows: [...rows], preferences, externalLinks }, '*')
   })
   window.addEventListener('message', ({ data }) => {
-    if (Array.isArray(data)) {
-      for (const [subject, props] of data) rows.set(subject, props)
-      nextRow = rows.size
-      render().catch(error => { document.getElementById('root').textContent = error.message })
+    if (!Array.isArray(data?.rows)) return
+    for (const [subject, props] of data.rows) rows.set(subject, props)
+    nextRow = rows.size
+    if (data.hostUI) {
+      Object.assign(preferences, data.preferences)
+      store.ui = {
+        getPreferences: async () => ({ ...preferences }),
+        setPreference: async (key, value) => {
+          if (value === null) delete preferences[key]
+          else preferences[key] = value
+        },
+        openExternal: async url => { externalLinks.push(url); return true },
+        confirm: async () => true
+      }
     }
+    render().catch(error => { document.getElementById('root').textContent = error.message })
   })
 }
 
-test('the verified bundle opens and saves Litewrite notes in Atomic’s opaque sandbox', async ({ page }) => {
-  const source = readFileSync(join(__dirname, '../../atomic/litewrite-0.1.1.js'), 'utf8')
+async function openHarness (page) {
+  const source = readFileSync(join(__dirname, '../../atomic/litewrite-0.1.2.js'), 'utf8')
   const payload = JSON.stringify(source).replace(/</g, '\\u003c')
   const frameDocument = `<!doctype html>
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-demo' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'">
@@ -68,41 +81,87 @@ test('the verified bundle opens and saves Litewrite notes in Atomic’s opaque s
     if (message.type() === 'error') diagnostics.push(message.text())
   })
 
-  async function open (rows) {
-    await page.locator('#atomic').evaluate((element, { frameDocument, rows }) => new Promise(resolve => {
+  async function open (state = { rows: [] }) {
+    await page.locator('#atomic').evaluate((element, { frameDocument, state }) => new Promise(resolve => {
       element.addEventListener('load', () => {
-        element.contentWindow.postMessage(rows, '*')
+        element.contentWindow.postMessage(state, '*')
         resolve()
       }, { once: true })
       element.srcdoc = frameDocument
-    }), { frameDocument, rows })
+    }), { frameDocument, state })
     await expect(editor).toBeEnabled()
   }
 
-  async function savedRows () {
+  async function savedState () {
     return page.locator('#atomic').evaluate(element => new Promise(resolve => {
       window.addEventListener('message', event => resolve(event.data), { once: true })
-      element.contentWindow.postMessage('saved-rows', '*')
+      element.contentWindow.postMessage('saved-state', '*')
     }))
   }
+  return { frame, editor, diagnostics, open, savedState }
+}
 
-  await open([])
+test('the verified bundle opens and saves Litewrite notes in Atomic’s opaque sandbox', async ({ page }) => {
+  const { frame, editor, diagnostics, open, savedState } = await openHarness(page)
+  await open()
   await expect(frame.locator('#sharing')).toBeHidden()
   await editor.fill('Atomic note <b>with literal HTML</b>')
   await expect(frame.getByRole('status')).toHaveText('Saved to Atomic')
   await expect(frame.locator('.highlights b')).toHaveCount(0)
 
-  expect(await savedRows()).toHaveLength(1)
+  expect((await savedState()).rows).toHaveLength(1)
   await frame.locator('#add').click()
   await expect(editor).toHaveValue('')
   await editor.fill('A distinct second note')
   await expect(frame.getByRole('status')).toHaveText('Saved to Atomic')
 
-  const saved = await savedRows()
-  expect(saved).toHaveLength(2)
+  const saved = await savedState()
+  expect(saved.rows).toHaveLength(2)
   await open(saved)
   await expect(editor).toHaveValue('A distinct second note')
   await frame.locator('#entries .item').filter({ hasText: 'Atomic note' }).click()
   await expect(editor).toHaveValue('Atomic note <b>with literal HTML</b>')
+
+  await frame.getByRole('link', { name: 'open source' }).click()
+  await expect(frame.getByRole('dialog')).toBeVisible()
+  await expect(frame.getByRole('textbox', { name: 'Link' })).toHaveValue('https://github.com/litewrite/litewrite')
+  await frame.getByRole('button', { name: 'Close' }).click()
+
+  await frame.locator('#delete').click()
+  await frame.getByRole('button', { name: 'Cancel' }).click()
+  await expect(editor).toHaveValue('Atomic note <b>with literal HTML</b>')
+  await frame.locator('#delete').click()
+  await frame.getByRole('button', { name: 'Delete' }).click()
+  await expect(editor).toHaveValue('')
+  await frame.locator('#entries .item').filter({ hasText: 'A distinct second note' }).click()
+  await expect(frame.getByRole('status')).toHaveText('Saved to Atomic')
+  expect((await savedState()).rows).toHaveLength(1)
   expect(diagnostics).toEqual([])
+})
+
+test('the embedded UI delegates external links, deletion and private preferences to the host', async ({ page }) => {
+  const { frame, editor, open, savedState } = await openHarness(page)
+  await open({ rows: [], hostUI: true })
+  await editor.fill('Older note')
+  await expect(frame.getByRole('status')).toHaveText('Saved to Atomic')
+  await frame.locator('#add').click()
+  await editor.fill('Newer note')
+  await expect(frame.getByRole('status')).toHaveText('Saved to Atomic')
+
+  await editor.press('Control+f')
+  await frame.locator('#search').pressSequentially('older')
+  await expect(editor).toHaveValue('Older note')
+  const saved = await savedState()
+  expect(saved.preferences.searchQuery).toBe('older')
+  expect(saved.preferences.activeNote).toBeTruthy()
+
+  await open({ ...saved, hostUI: true })
+  await expect(editor).toHaveValue('Older note')
+  await expect(frame.locator('#search')).toHaveValue('older')
+  await expect(frame.locator('#entries .item')).toHaveCount(1)
+
+  await frame.getByRole('link', { name: 'open source' }).click()
+  expect((await savedState()).externalLinks).toEqual(['https://github.com/litewrite/litewrite'])
+  await frame.locator('#delete').click()
+  await expect(editor).toHaveValue('')
 })

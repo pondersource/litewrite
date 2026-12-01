@@ -5,8 +5,9 @@ const lang = require('../translations')
 const DeleteView = Backbone.View.extend({
   el: '#delete',
 
-  initialize: function () {
+  initialize: function (options) {
     _.bindAll(this, 'render')
+    this.confirmDelete = options.confirmDelete || (message => window.confirm(message))
     this.model.on('change:content', this.render)
     this.$el.text(lang.delete)
     this.render()
@@ -20,10 +21,9 @@ const DeleteView = Backbone.View.extend({
     this.$el.toggleClass('hide', this.model.get('content') === '')
   },
 
-  delete: function () {
-    if (!window.confirm(lang.confirmDelete)) {
-      return
-    }
+  delete: async function () {
+    const id = this.model.id
+    if (!await this.confirmDelete(lang.confirmDelete) || this.model.id !== id) return
 
     this.model.set({
       content: '',

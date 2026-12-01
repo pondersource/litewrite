@@ -25,7 +25,7 @@ const AppView = Backbone.View.extend({
     this.search = new SearchView({ model: this.litewrite.state, persist: options.persistSearch })
     this.entries = new EntriesView({ litewrite: this.litewrite, collection: this.collection })
     this.date = new DateView({ model: this.model })
-    const deleteView = new DeleteView({ model: this.model })
+    const deleteView = new DeleteView({ model: this.model, confirmDelete: options.confirmDelete })
     if (options.remote) {
       const share = new ShareView({ model: this.model, collection: this.collection, remote: options.remote })
       this.litewrite

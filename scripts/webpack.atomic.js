@@ -4,7 +4,7 @@ const webpack = require('webpack')
 
 const root = path.join(__dirname, '..')
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
-const markup = html.split('<body>')[1].split('<script')[0].replace(/<footer>[\s\S]*?<\/footer>/, '')
+const markup = html.split('<body>')[1].split('<script')[0]
 const css = fs.readFileSync(path.join(root, 'style/litewrite.css'), 'utf8')
   .replaceAll('body > .scrollbox', '#root > .scrollbox')
   .replace(/url\(([^)]+)\)/g, (_, filename) => {
@@ -22,7 +22,7 @@ module.exports = {
   devtool: false,
   output: {
     path: path.join(root, 'atomic'),
-    filename: 'litewrite-0.1.1.js',
+    filename: 'litewrite-0.1.2.js',
     module: true,
     library: { type: 'module' },
     chunkLoading: false
