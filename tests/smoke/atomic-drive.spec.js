@@ -166,11 +166,12 @@ test('the embedded UI delegates external links, deletion and private preferences
   await expect(editor).toHaveValue('Older note')
   const saved = await savedState()
   expect(saved.preferences.searchQuery).toBe('older')
-  expect(saved.preferences.activeNote).toBeTruthy()
+  expect(saved.preferences.activeNote).toBe('note-0')
 
-  await open({ ...saved, hostUI: true })
+  await open({ ...saved, rows: [saved.rows[0], saved.rows[9]], hostUI: true })
   await expect(editor).toHaveValue('Older note')
-  await expect(frame.locator('#search')).toHaveValue('older')
+  await expect(search).toBeVisible()
+  await expect(search).toHaveValue('older')
   await expect(frame.locator('#entries .item')).toHaveCount(1)
 
   await frame.getByRole('link', { name: 'open source' }).click()

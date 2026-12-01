@@ -17,7 +17,9 @@ const SearchView = Backbone.View.extend({
   },
 
   render: function () {
-    this.$el.val(this.model.get('query'))
+    const query = this.model.get('query')
+    this.$el.val(query)
+    if (query) this.show()
   },
 
   search: function () {
