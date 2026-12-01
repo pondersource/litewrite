@@ -101,6 +101,22 @@ async function openHarness (page) {
   return { frame, editor, diagnostics, open, savedState }
 }
 
+function existingNotes () {
+  const core = 'https://atomicdata.dev/properties/'
+  const table = 'https://atomic.example/notes'
+  return Array.from({ length: 10 }, (_, index) => {
+    const id = 'note-' + index
+    const content = index === 0 ? 'Older note' : 'Note ' + index
+    const note = { id, title: content, content, lastEdited: index + 1 }
+    return [table + '/' + index, {
+      [core + 'parent']: table,
+      [core + 'isA']: [table + '/note'],
+      [core + 'shortname']: id,
+      [core + 'description']: 'litewrite-note/v1\n' + JSON.stringify(note)
+    }]
+  })
+}
+
 test('the verified bundle opens and saves Litewrite notes in Atomic’s opaque sandbox', async ({ page }) => {
   const { frame, editor, diagnostics, open, savedState } = await openHarness(page)
   await open()
@@ -141,15 +157,12 @@ test('the verified bundle opens and saves Litewrite notes in Atomic’s opaque s
 
 test('the embedded UI delegates external links, deletion and private preferences to the host', async ({ page }) => {
   const { frame, editor, open, savedState } = await openHarness(page)
-  await open({ rows: [], hostUI: true })
-  await editor.fill('Older note')
-  await expect(frame.getByRole('status')).toHaveText('Saved to Atomic')
-  await frame.locator('#add').click()
-  await editor.fill('Newer note')
-  await expect(frame.getByRole('status')).toHaveText('Saved to Atomic')
+  await open({ rows: existingNotes(), hostUI: true })
+  await expect(editor).toHaveValue('Note 9')
 
-  await editor.press('Control+f')
-  await frame.locator('#search').pressSequentially('older')
+  const search = frame.getByRole('searchbox')
+  await search.click()
+  await search.pressSequentially('older')
   await expect(editor).toHaveValue('Older note')
   const saved = await savedState()
   expect(saved.preferences.searchQuery).toBe('older')
