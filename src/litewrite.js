@@ -43,6 +43,7 @@ _.extend(Litewrite.prototype, Backbone.Events, {
       litewrite: this,
       remote: connection.publicDocuments,
       confirmDelete: connection.confirmDelete,
+      noteHref: connection.noteHref,
       persistSearch: !!connection.state,
       model: this.doc,
       collection: this.docs

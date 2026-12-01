@@ -2,6 +2,25 @@
 import Litewrite from './litewrite.js'
 import driveDocuments from './atomic-drive-storage.js'
 
+function parseUrl (value) {
+  try {
+    return new URL(value)
+  } catch {
+    return undefined
+  }
+}
+
+function legacyNoteId (hash) {
+  if (typeof hash !== 'string') return undefined
+  const match = hash.match(/^#!\(([^)]+)\)/)
+  if (!match) return undefined
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return undefined
+  }
+}
+
 function showDialog (root, message, value) {
   return new Promise(resolve => {
     const dialog = document.createElement('dialog')
@@ -81,21 +100,45 @@ export async function view ({ root, store }) {
   const showStatus = message => { status.textContent = message }
 
   showStatus('Loading Atomic notes…')
-  const documents = await driveDocuments(store, showStatus)
-  const preferences = await store.ui?.getPreferences?.().catch(() => undefined)
+  const [documents, preferences, launchInfo] = await Promise.all([
+    driveDocuments(store, showStatus),
+    store.ui?.getPreferences?.().catch(() => undefined),
+    store.ui?.getAppLaunchInfo?.().catch(() => undefined)
+  ])
+  const appUrl = parseUrl(launchInfo?.url)
+  const launchNote = launchInfo?.query?.note
   const savePreference = (key, value) => store.ui?.setPreference?.(key, value || null).catch(() => {})
+  const noteHref = appUrl && (doc => {
+    const url = new URL(appUrl)
+    if (doc.isEmpty()) url.searchParams.delete('note')
+    else url.searchParams.set('note', doc.id)
+    if (legacyNoteId(url.hash)) url.hash = ''
+    return url.href
+  })
+
   await new Promise((resolve, reject) => {
     const litewrite = new Litewrite({
       documents,
       confirmDelete,
+      noteHref,
       searchQuery: preferences?.searchQuery,
       setSearchQuery: value => savePreference('searchQuery', value),
       onError: reject,
       useHistory: false
     })
     litewrite.once('ready', () => {
+      const byId = id => id && litewrite.docs.find(doc => doc.id === id)
+      const linkedNote = byId(launchNote) || byId(legacyNoteId(launchNote || appUrl?.hash))
+      let routedNote = launchNote ?? null
       litewrite.doc.on('change:id', doc => savePreference('activeNote', doc.id))
-      litewrite.open(preferences?.activeNote)
+      litewrite.doc.on('change', doc => {
+        const note = doc.isEmpty() ? null : doc.id
+        if (note === routedNote) return
+        routedNote = note
+        store.ui?.replaceAppRoute?.({ note }).catch(() => {})
+      })
+      const initialNote = linkedNote && !linkedNote.isEmpty() ? linkedNote : byId(preferences?.activeNote)
+      litewrite.open(initialNote)
       editor.disabled = false
       if (status.textContent === 'Loading Atomic notes…') showStatus('Atomic storage connected')
       resolve()

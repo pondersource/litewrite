@@ -9,6 +9,7 @@ function boot (source) {
   const core = 'https://atomicdata.dev/properties/'
   const table = 'https://atomic.example/notes'
   const rowClass = table + '/note'
+  let launchUrl
   let nextRow = 0
 
   function resource (subject) {
@@ -42,7 +43,7 @@ function boot (source) {
 
   // A new view instance is tested in a clean document with the same saved rows.
   window.addEventListener('message', ({ data }) => {
-    if (data === 'saved-state') window.parent.postMessage({ rows: [...rows], preferences, externalLinks }, '*')
+    if (data === 'saved-state') window.parent.postMessage({ rows: [...rows], preferences, externalLinks, url: launchUrl?.href }, '*')
   })
   window.addEventListener('message', ({ data }) => {
     if (!Array.isArray(data?.rows)) return
@@ -50,11 +51,17 @@ function boot (source) {
     nextRow = rows.size
     if (data.hostUI) {
       Object.assign(preferences, data.preferences)
+      launchUrl = new URL(data.url || 'https://atomic.example/app/show?subject=did%3Aad%3Alitewrite')
       store.ui = {
         getPreferences: async () => ({ ...preferences }),
         setPreference: async (key, value) => {
           if (value === null) delete preferences[key]
           else preferences[key] = value
+        },
+        getAppLaunchInfo: async () => ({ url: launchUrl.href, query: Object.fromEntries(launchUrl.searchParams) }),
+        replaceAppRoute: async ({ note }) => {
+          if (note === null) launchUrl.searchParams.delete('note')
+          else launchUrl.searchParams.set('note', note)
         },
         openExternal: async url => { externalLinks.push(url); return true },
         confirm: async () => true
@@ -168,7 +175,7 @@ test('the embedded UI delegates external links, deletion and private preferences
   expect(saved.preferences.searchQuery).toBe('older')
   expect(saved.preferences.activeNote).toBe('note-0')
 
-  await open({ ...saved, rows: [saved.rows[0], saved.rows[9]], hostUI: true })
+  await open({ rows: [saved.rows[0], saved.rows[9]], preferences: saved.preferences, hostUI: true })
   await expect(editor).toHaveValue('Older note')
   await expect(search).toBeVisible()
   await expect(search).toHaveValue('older')
@@ -178,4 +185,30 @@ test('the embedded UI delegates external links, deletion and private preferences
   expect((await savedState()).externalLinks).toEqual(['https://github.com/litewrite/litewrite'])
   await frame.locator('#delete').click()
   await expect(editor).toHaveValue('')
+})
+
+test('links open the matching note and follow the selection in the host URL', async ({ page }) => {
+  const { frame, editor, open, savedState } = await openHarness(page)
+  const appUrl = 'https://atomic.example/app/show?subject=did%3Aad%3Alitewrite&view=notes'
+  await open({
+    rows: existingNotes(),
+    hostUI: true,
+    preferences: { activeNote: 'note-9' },
+    url: appUrl + '&note=' + encodeURIComponent('#!(note-0)-older-note')
+  })
+  await expect(editor).toHaveValue('Older note')
+  expect((await savedState()).url).toBe(appUrl + '&note=note-0')
+
+  const link = frame.getByRole('link', { name: 'Note 3', exact: true })
+  await expect(link).toHaveAttribute('href', appUrl + '&note=note-3')
+  await link.click()
+  await expect(editor).toHaveValue('Note 3')
+  const saved = await savedState()
+  expect(saved.url).toBe(appUrl + '&note=note-3')
+
+  await open({ ...saved, hostUI: true, preferences: { activeNote: 'note-9' } })
+  await expect(editor).toHaveValue('Note 3')
+  await frame.locator('#delete').click()
+  await expect(editor).toHaveValue('')
+  expect((await savedState()).url).toBe(appUrl)
 })

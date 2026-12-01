@@ -23,7 +23,7 @@ const AppView = Backbone.View.extend({
     this.editor = new EditorView({ model: this.model, litewrite: this.litewrite })
     this.aside = new AsideView({ model: this.model, collection: this.collection })
     this.search = new SearchView({ model: this.litewrite.state, persist: options.persistSearch })
-    this.entries = new EntriesView({ litewrite: this.litewrite, collection: this.collection })
+    this.entries = new EntriesView({ litewrite: this.litewrite, collection: this.collection, noteHref: options.noteHref })
     this.date = new DateView({ model: this.model })
     const deleteView = new DeleteView({ model: this.model, confirmDelete: options.confirmDelete })
     if (options.remote) {
