@@ -36,3 +36,17 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litewrite-atomic-view
+          path: atomic/litewrite-0.1.2.js
+          if-no-files-found: error
+
+  real-atomic-host:
+    needs: test
+    uses: pondersource/unhosted-app-test-suite/.github/workflows/atomic.yml@588cdc57fb431d5add91e5f2ba7cfb447f5467d3
+    with:
+      artifact: litewrite-atomic-view
+      bundle: litewrite-0.1.2.js
+      spec: acceptance/atomic-real-host.spec.ts

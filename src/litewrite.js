@@ -24,7 +24,10 @@ _.extend(Litewrite.prototype, Backbone.Events, {
 
     const connection = typeof storage === 'function' ? storage(this) : storage
     this.useHistory = connection.useHistory !== false
-    this.state = connection.state || new Backbone.Model({ query: '' })
+    this.state = connection.state || new Backbone.Model({ query: connection.searchQuery || '' })
+    if (connection.setSearchQuery) {
+      this.state.on('change:query', (_, query) => connection.setSearchQuery(query))
+    }
     this.doc = new Doc()
     this.docs = new Docs(null, { remote: connection.documents })
 
@@ -39,6 +42,8 @@ _.extend(Litewrite.prototype, Backbone.Events, {
     this.app = new AppView({
       litewrite: this,
       remote: connection.publicDocuments,
+      confirmDelete: connection.confirmDelete,
+      noteHref: connection.noteHref,
       persistSearch: !!connection.state,
       model: this.doc,
       collection: this.docs

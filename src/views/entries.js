@@ -9,6 +9,7 @@ const EntriesView = Backbone.View.extend({
     _.bindAll(this, 'filter', 'render', 'update', 'toTop', 'removeItem', 'selectDoc', 'openFirst')
 
     this.litewrite = options.litewrite
+    this.noteHref = options.noteHref || (doc => '#!' + doc.getUrl())
 
     this.collection
       .on('add reset', this.render)
@@ -43,7 +44,7 @@ const EntriesView = Backbone.View.extend({
       item.className = 'item'
       item.dataset.id = doc.id
       const link = document.createElement('a')
-      link.href = '#!' + doc.getUrl()
+      link.href = this.noteHref(doc)
       link.style.opacity = doc.getOpacity()
       link.textContent = doc.get('title') || lang.emptyDoc
       item.append(link)
@@ -65,7 +66,7 @@ const EntriesView = Backbone.View.extend({
       return
     }
     $item.text(doc.get('title'))
-    $item.attr('href', '#!' + doc.getUrl())
+    $item.attr('href', this.noteHref(doc))
   },
 
   // Moves a doc from its current position to the top of the list
