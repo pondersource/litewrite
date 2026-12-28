@@ -29,7 +29,7 @@
     "@pondersource/notes-module": "file:vendor/pondersource-notes-module-0.1.0.tgz",
     "@pondersource/rs-apps": "file:vendor/pondersource-rs-apps-1.0.0.tgz",
     "express": "^5.2.1",
-    "remotestoragejs": "file:vendor/remotestoragejs-2.0.0-beta.10-pondersource.12.tgz"
+    "remotestoragejs": "file:vendor/remotestoragejs-2.0.0-beta.10-pondersource.13.tgz"
   },
   "devDependencies": {
     "@playwright/test": "1.61.1",
