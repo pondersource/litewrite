@@ -37,6 +37,8 @@ deliberately, not silently.
 - `src/shared-notes.js` - stores notes through `@pondersource/notes-module`, in
   the folder that Hyperdraft and Notes Together use too, and leaves the fields
   of those apps alone
+- `src/conflicts.js` - when a note changed here and elsewhere, shows the version
+  of the storage and a notice with a button to use the replaced one
 - `src/native-notes.js` - on Solid, LWS, NextGraph and Atomic, new notes are
   saved in the format of the storage, with `notesSession` from the same module.
   JSON notes stay where they are until the person converts them. The address of

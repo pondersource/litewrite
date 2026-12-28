@@ -4,6 +4,7 @@ module.exports = function connectStandalone (litewrite) {
   const { notesSession } = require('@pondersource/notes-module/session')
   const Widget = require('remotestorage-widget')
   const State = require('./models/state')
+  const withConflicts = require('./conflicts')
   const nativeNotes = require('./native-notes')
   const nativeNotesView = require('./views/native-notes')
   const shareLinks = require('./share-links')
@@ -36,7 +37,7 @@ module.exports = function connectStandalone (litewrite) {
   rs.on('disconnected', litewrite.triggerDisconnected)
 
   return {
-    documents,
+    documents: withConflicts({ litewrite, notes: rs.documents.notes, documents }),
     publicDocuments: rs.documents.publicPages,
     state: new State()
   }

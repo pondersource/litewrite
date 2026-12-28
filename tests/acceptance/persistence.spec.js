@@ -62,8 +62,7 @@ test('reloading in a fresh session recovers the document from the server', async
   await freshContext.close()
 })
 
-// The first note opens once the notes are loaded, and replaces what was typed until then.
-test.fixme('text typed while the notes are still loading is kept', async ({ page, request }) => {
+test('text typed while the notes are still loading is kept', async ({ page, request }) => {
   const marker = uniqueMarker('early')
   let release
   const released = new Promise(resolve => { release = resolve })

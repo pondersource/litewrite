@@ -71,6 +71,7 @@ if (isProduction) {
         // Without the page itself the app does not open offline.
         { url: 'index.html', revision: hashFile('index.html') },
         { url: 'style/litewrite.css', revision: hashFile('style/litewrite.css') },
+        { url: 'style/conflicts.css', revision: hashFile('style/conflicts.css') },
         { url: 'style/native-notes.css', revision: hashFile('style/native-notes.css') },
         ...precacheEntries('style', /\.(ttf|otf)$/),
         ...precacheEntries('img', /\.(png|svg)$/)
