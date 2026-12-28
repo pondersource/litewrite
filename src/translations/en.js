@@ -10,6 +10,7 @@ module.exports = {
   modified: 'modified',
   updateCache: 'New Litewrite version available. Refresh?',
   welcome: require('./welcome.txt'),
+  welcomeSync: 'If you like your notes to be saved permanently and available on all your devices, you can use the open remoteStorage standard, Dropbox or Google Drive. Just check out the widget in the top right to get started.',
   secondsAgo: function (x) {
     if (x === 1) return 'a second ago'
     return x + ' seconds ago'

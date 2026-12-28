@@ -14,6 +14,7 @@ module.exports = async function driveDocuments (store, onStatus) {
 
   let tail = Promise.resolve()
   let pending = 0
+  const waiting = new Map()
   const failed = new Set()
 
   function belongsToTable (row) {
@@ -74,16 +75,34 @@ module.exports = async function driveDocuments (store, onStatus) {
     async getAll () {
       await tail
       const notes = Object.create(null)
+      let unreadable = 0
       for (const row of await readRows(PARENT, table)) {
-        const note = parseNote(row)
+        let note
+        try {
+          note = parseNote(row)
+        } catch {
+          unreadable++
+        }
         if (!note) continue
         if (Object.hasOwn(notes, note.id)) throw new Error('Duplicate Atomic note ID.')
         notes[note.id] = note
       }
+      if (unreadable) onStatus(unreadable === 1 ? 'One note cannot be read and is not shown.' : unreadable + ' notes cannot be read and are not shown.')
       return notes
     },
+    // The editor saves at every keystroke. While a note waits for its turn, a
+    // newer version replaces it, so typing never builds up a queue.
     set (id, note) {
-      return write(id, async () => {
+      const queued = waiting.get(id)
+      if (queued) {
+        queued.note = note
+        return queued.saved
+      }
+      const entry = { note }
+      waiting.set(id, entry)
+      entry.saved = write(id, async () => {
+        if (waiting.get(id) === entry) waiting.delete(id)
+        const note = entry.note
         const row = await getRow(id)
         const props = {
           [NAME]: note.title || 'Note',
@@ -98,8 +117,11 @@ module.exports = async function driveDocuments (store, onStatus) {
         for (const [property, value] of Object.entries(props)) row.set(property, value)
         await row.save()
       })
+      return entry.saved
     },
     remove (id) {
+      // A version saved after this one must not join one from before it.
+      waiting.delete(id)
       return write(id, async () => {
         const row = await getRow(id)
         if (!row) return

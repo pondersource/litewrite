@@ -10,6 +10,7 @@ module.exports = {
   modified: 'zuletzt bearbeitet',
   updateCache: 'Eine neue Version von Litewrite ist verfügbar. Seite neuladen?',
   welcome: require('./welcome-de.txt'),
+  welcomeSync: 'Um deine Notizen langfristig zu speichern und auf verschiedenen Geräten zu benutzen, kannst du sie mit dem offenen remoteStorage-Standard, Dropbox oder Google Drive synchronisieren. Nutze dafür einfach das Widget oben rechts.',
   secondsAgo: function (x) {
     if (x === 1) return 'vor einer Sekunde'
     return 'vor ' + x + ' Sekunden'

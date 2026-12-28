@@ -10,6 +10,7 @@ module.exports = {
   modified: 'dernière modification',
   updateCache: 'Une nouvelle version de Litewrite est disponible. La charger maintenant ?',
   welcome: require('./welcome-fr.txt'),
+  welcomeSync: 'Vous pouvez également synchroniser vos notes sur vos différents appareils en utilisant le protocole ouvert remoteStorage. Jetez un œil au widget en haut à droite pour paramétrer la synchronisation.',
   secondsAgo: function (x) {
     if (x === 1) return 'il y a une seconde'
     return 'il y a ' + x + ' secondes'

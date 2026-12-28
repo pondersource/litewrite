@@ -22,7 +22,7 @@ module.exports = {
   devtool: false,
   output: {
     path: path.join(root, 'atomic'),
-    filename: 'litewrite-0.1.1.js',
+    filename: 'litewrite-0.1.2.js',
     module: true,
     library: { type: 'module' },
     chunkLoading: false

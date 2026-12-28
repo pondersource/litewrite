@@ -10,6 +10,7 @@ module.exports = {
   modified: 'изменён',
   updateCache: 'Доступна новая версия Litewrite. Загрузить?',
   welcome: require('./welcome-ru.txt'),
+  welcomeSync: 'Вы также можете синхронизировать свои заметки на разных устройствах, используя открытый стандарт remoteStorage. Чтобы начать пользоваться синхронизацией, нажмите на виджет вверху справа.',
   secondsAgo: function (x) {
     return timeAgoWithPlural('секунду_секунды_секунд', x)
   },
