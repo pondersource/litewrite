@@ -26,7 +26,7 @@ _.extend(Litewrite.prototype, Backbone.Events, {
     this.useHistory = connection.useHistory !== false
     this.state = connection.state || new Backbone.Model({ query: '' })
     this.doc = new Doc()
-    this.docs = new Docs(null, { remote: connection.documents })
+    this.docs = new Docs(null, { remote: connection.documents, syncs: connection.syncs })
 
     this.doc
       .on('change:content', this.doc.updateLastEdited)

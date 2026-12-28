@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
+const driveDocuments = require('../../src/atomic-drive-storage')
 
 function boot (source) {
   const rows = new Map()
@@ -52,7 +53,7 @@ function boot (source) {
 }
 
 test('the verified bundle opens and saves Litewrite notes in Atomic’s opaque sandbox', async ({ page }) => {
-  const source = readFileSync(join(__dirname, '../../atomic/litewrite-0.1.1.js'), 'utf8')
+  const source = readFileSync(join(__dirname, '../../atomic/litewrite-0.1.2.js'), 'utf8')
   const payload = JSON.stringify(source).replace(/</g, '\\u003c')
   const frameDocument = `<!doctype html>
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-demo' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'">
@@ -87,6 +88,8 @@ test('the verified bundle opens and saves Litewrite notes in Atomic’s opaque s
   }
 
   await open([])
+  await expect(editor).toHaveValue(/Good to see you/)
+  await expect(editor).not.toHaveValue(/remoteStorage|Sync/)
   await expect(frame.locator('#sharing')).toBeHidden()
   await editor.fill('Atomic note <b>with literal HTML</b>')
   await expect(frame.getByRole('status')).toHaveText('Saved to Atomic')
@@ -104,5 +107,53 @@ test('the verified bundle opens and saves Litewrite notes in Atomic’s opaque s
   await expect(editor).toHaveValue('A distinct second note')
   await frame.locator('#entries .item').filter({ hasText: 'Atomic note' }).click()
   await expect(editor).toHaveValue('Atomic note <b>with literal HTML</b>')
+
+  // One damaged row does not hide the other notes.
+  const damaged = structuredClone(saved)
+  const description = 'https://atomicdata.dev/properties/description'
+  damaged.find(([, props]) => props[description].includes('second note'))[1][description] = 'litewrite-note/v1\n{oops'
+  await open(damaged)
+  await expect(editor).toHaveValue('Atomic note <b>with literal HTML</b>')
+  await expect(frame.getByRole('status')).toHaveText('One note cannot be read and is not shown.')
   expect(diagnostics).toEqual([])
+})
+
+test('typing saves the first and the latest text, not every keystroke', async () => {
+  const core = 'https://atomicdata.dev/properties/'
+  const rows = new Map()
+  const saves = []
+  const statuses = []
+  function resource (subject) {
+    const props = { ...rows.get(subject) }
+    return {
+      get: property => props[property],
+      set: (property, value) => { props[property] = value },
+      save: async () => { saves.push(props[core + 'name']); rows.set(subject, props) },
+      destroy: async () => { rows.delete(subject) }
+    }
+  }
+  const documents = await driveDocuments({
+    getData: async () => ({ table: 'notes', rowClass: 'note' }),
+    query: async ({ property, value }) =>
+      [...rows].filter(([, props]) => props[property] === value).map(([subject]) => subject),
+    getMany: async subjects => subjects.map(resource),
+    newResource: async ({ parent, isA, propVals }) => {
+      saves.push(propVals[core + 'name'])
+      rows.set('row' + rows.size, { ...propVals, [core + 'parent']: parent, [core + 'isA']: isA })
+    }
+  }, status => statuses.push(status))
+  const type = title => documents.set('a', { id: 'a', title, content: title })
+
+  const first = type('w')
+  await Promise.resolve()
+  await Promise.all([first, type('wo'), type('wor'), type('word')])
+  expect(saves).toEqual(['w', 'word'])
+  expect((await documents.get('a')).content).toBe('word')
+  expect(statuses.at(-1)).toBe('Saved to Atomic')
+
+  // Text typed after a removal is a new save, after it.
+  type('gone')
+  documents.remove('a')
+  await type('back')
+  expect((await documents.get('a')).content).toBe('back')
 })

@@ -21,6 +21,7 @@ const Docs = Backbone.Collection.extend({
     this.once('sync', this.welcome)
 
     this.remote = options.remote
+    this.syncs = options.syncs !== false
 
     this.remote.on?.('change', this.rsChange)
   },
@@ -43,7 +44,9 @@ const Docs = Backbone.Collection.extend({
 
   welcome: function () {
     if (this.isEmpty()) {
-      const welcomeContent = lang.welcome.replace(/{Alt}/g, utils.hotKey)
+      const welcomeContent = lang.welcome
+        .replace(' {Sync}', this.syncs ? ' ' + lang.welcomeSync : '')
+        .replace(/{Alt}/g, utils.hotKey)
       this.addNew({ content: welcomeContent })
     }
   },
