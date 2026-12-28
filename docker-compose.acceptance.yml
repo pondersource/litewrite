@@ -1,5 +1,5 @@
 # Tier 2 acceptance stack: litewrite + a real remoteStorage server + Playwright,
-# driven by `make accept` / `npm run test:accept`. See CLAUDE.md.
+# driven by `make accept` / `npm run test:accept`. See APP_NOTES.md.
 services:
   app:
     build:
