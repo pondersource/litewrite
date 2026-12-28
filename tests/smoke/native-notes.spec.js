@@ -320,3 +320,13 @@ test('follows a move by another device, also with an edit that was not sent yet'
   await wait(100)
   expect(two.shown.get(two.litewrite.doc.id).get('content')).toBe('First')
 })
+
+test('passes on a conflict in an older note that was not moved', async () => {
+  const one = await device({ json: jsonNotes({ a: old('Plan') }) })
+  const events = []
+  one.notes.on('change', event => events.push(event))
+  await one.type('a', 'My plan')
+  const conflict = { id: 'a', origin: 'conflict', oldValue: { id: 'a', ...old('My plan') }, newValue: { id: 'a', ...old('Their plan') } }
+  one.json.emit(conflict)
+  expect(events).toEqual([conflict])
+})
