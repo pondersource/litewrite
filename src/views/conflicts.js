@@ -1,7 +1,14 @@
 const lang = require('../translations/conflicts')
 
-/** At the bottom of the window: which edits were replaced, one line for each. */
+// While two devices type in the same note, almost every letter is a conflict.
+const SAME_EVENT = 60 * 1000
+
+/**
+ * At the bottom of the window: which edits were replaced. Edits that a note
+ * loses shortly after each other share one line, with the first lost version.
+ */
 module.exports = function conflictsView () {
+  const latest = new Map()
   const list = document.createElement('div')
   list.className = 'conflicts'
   // Exists before the first message, so that screen readers announce it.
@@ -17,10 +24,18 @@ module.exports = function conflictsView () {
   }
 
   return {
-    add ({ title, deleted, back, restore }) {
+    add ({ id, title, deleted, back, restore }) {
+      const message = (deleted ? lang.deleted : back ? lang.back : lang.changed)(title)
+      const last = latest.get(id)
+      if (restore && last && last.row.isConnected && Date.now() - last.time < SAME_EVENT) {
+        last.time = Date.now()
+        last.text.textContent = message
+        return
+      }
       const row = document.createElement('div')
       const text = document.createElement('p')
-      text.textContent = (deleted ? lang.deleted : back ? lang.back : lang.changed)(title)
+      text.textContent = message
+      if (restore) latest.set(id, { row, text, time: Date.now() })
       const close = button('×', () => row.remove())
       close.className = 'close'
       close.setAttribute('aria-label', lang.close)

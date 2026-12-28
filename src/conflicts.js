@@ -50,8 +50,10 @@ module.exports = function withConflicts ({ litewrite, notes, documents }) {
     else hide(id)
 
     if (!isSame(oldValue, newValue) && !isSame(oldValue, lastCommonValue)) {
-      if (!isBlank(oldValue)) view.add({ title: (newValue || oldValue).title, deleted: !newValue, restore: () => restore(id, oldValue) })
-      else if (newValue) view.add({ title: newValue.title, back: true })
+      // Litewrite empties a note before it deletes it.
+      const deleted = isBlank(newValue)
+      if (!isBlank(oldValue)) view.add({ id, title: (deleted ? oldValue : newValue).title, deleted, restore: () => restore(id, oldValue) })
+      else if (!deleted) view.add({ id, title: newValue.title, back: true })
     }
 
     // An edit from before the conflict that was still being saved may have
@@ -79,7 +81,9 @@ module.exports = function withConflicts ({ litewrite, notes, documents }) {
     on (type, callback) {
       documents.on(type, event => {
         if (event.origin === 'conflict') onConflict(event).catch(console.error)
-        else callback(event)
+        // Some storages report the own save of this page. By the time the
+        // collection handles that, the note can be deleted here.
+        else if (!_.isEqual(event.oldValue, event.newValue)) callback(event)
       })
     }
   }

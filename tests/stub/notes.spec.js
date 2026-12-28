@@ -235,6 +235,44 @@ test('a note that was changed elsewhere while it was deleted here comes back', a
   await expect(notice(page)).toBeEmpty()
 })
 
+test('edits that a note loses shortly after each other share one notice', async ({ page, storage }) => {
+  const path = folder + 'plan'
+  await storage.write(path, note('plan', 'Plan'))
+  await open(page)
+  for (const [mine, theirs] of [['My long plan', 'Their plan'], ['Their plan!', 'Their new plan']]) {
+    await whileOffline(storage, async () => {
+      await editor(page).fill(mine)
+      await expect(entry(page, mine)).toBeVisible()
+    }, path, note('plan', theirs))
+    await expect(editor(page)).toHaveValue(theirs)
+  }
+  await expect(notice(page).locator('p')).toHaveText(['“Their new plan” was also changed on another device. That version is shown now.'])
+  await page.getByRole('button', { name: 'Use my version' }).click()
+  await expect(editor(page)).toHaveValue('My long plan')
+  await expect.poll(() => storage.json(path).content).toBe('My long plan')
+})
+
+test('a note stays deleted when the storage reports the save from just before', async ({ page, storage }) => {
+  const path = folder + 'plan'
+  await storage.write(folder + 'other', note('other', 'Other note', { lastEdited: 1 }))
+  await storage.write(path, note('plan', 'Plan'))
+  await open(page)
+  // The page handles events after 400 ms. Here those of loading.
+  await page.waitForTimeout(600)
+  await page.evaluate(path => {
+    const stub = window.__rsStub
+    const doc = stub._read(path)
+    stub._change(path, 'remote', doc, doc)
+    window.confirm = () => true
+    document.querySelector('#delete').click()
+    document.querySelector('.item[data-id=other]').click()
+  }, path)
+  await expect(page.locator('#entries .item')).toHaveText(['Other note'])
+  await expect.poll(() => storage.paths(folder)).toEqual([folder + 'other'])
+  await page.waitForTimeout(600)
+  await expect(page.locator('#entries .item')).toHaveText(['Other note'])
+})
+
 test('a change from another device is not saved again', async ({ page, storage }) => {
   const path = folder + 'plan'
   await storage.write(path, note('plan', 'Plan'))
