@@ -1,15 +1,16 @@
 module.exports = function connectStandalone (litewrite) {
   const RemoteStorage = require('remotestoragejs')
-  const Documents = require('remotestorage-module-documents')
+  const { Notes } = require('@pondersource/notes-module')
   const Widget = require('remotestorage-widget')
   const State = require('./models/state')
+  const sharedNotes = require('./shared-notes')
   const storageApiKeys = require('./storage-providers.json')
 
   RemoteStorage.Atomic.loadSDK = () => {
     const sdk = new URL('atomic-sdk/index.mjs', document.baseURI)
     return import(/* webpackIgnore: true */ sdk.href)
   }
-  const rs = new RemoteStorage({ modules: [Documents] })
+  const rs = new RemoteStorage({ modules: [Notes] })
   rs.setApiKeys(storageApiKeys)
   rs.access.claim('documents', 'rw')
   rs.caching.enable('/documents/notes/')
@@ -18,8 +19,8 @@ module.exports = function connectStandalone (litewrite) {
   rs.on('disconnected', litewrite.triggerDisconnected)
 
   return {
-    documents: rs.documents.privateList('notes'),
-    publicDocuments: rs.documents.publicList('notes'),
+    documents: sharedNotes(rs.documents.notes),
+    publicDocuments: rs.documents.publicPages,
     state: new State()
   }
 }
