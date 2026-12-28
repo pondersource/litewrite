@@ -52,6 +52,11 @@ const config = {
   }
 }
 
+// The browser tests replace rs.js, see tests/rs-stub/README.md.
+if (process.env.RS_STUB) {
+  config.resolve.alias.remotestoragejs$ = path.join(root, 'tests/rs-stub/index.cjs')
+}
+
 if (isProduction) {
   config.plugins.push(
     new webpack.DefinePlugin({

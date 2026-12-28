@@ -15,6 +15,11 @@ Distraction-free notes app. Backbone + webpack, synced via remoteStorage
 for lint + smoke. Playwright against `npm run dev` (webpack-dev-server on
 :8000). Spec files: `tests/smoke/`, config: `playwright.config.js`.
 
+The same command runs the tests in `tests/stub/`. They use the app on :8240,
+where [tests/rs-stub](tests/rs-stub/README.md) replaces rs.js, so they can
+check what is saved without a storage server. Run only these with
+`npm run test:smoke -- --project=stub`.
+
 **Tier 2 - acceptance** (real remoteStorage sync, containerised): `make
 accept` or `npm run test:accept` - both just run `scripts/accept.sh`,
 identically on a laptop and in CI (`.github/workflows/acceptance.yml`).
