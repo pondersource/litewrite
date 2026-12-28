@@ -17,6 +17,9 @@ const translations = {
     refused: n => n === 1
       ? 'Your storage did not accept one note. It is only on this device.'
       : 'Your storage did not accept ' + n + ' notes. They are only on this device.',
+    undeleted: n => n === 1
+      ? 'Your storage did not delete one note, so it is back.'
+      : 'Your storage did not delete ' + n + ' notes, so they are back.',
     failed: 'Your last change could not be saved. Copy the text to be sure.'
   },
   de: {
@@ -34,6 +37,9 @@ const translations = {
     refused: n => n === 1
       ? 'Dein Speicher hat eine Notiz nicht angenommen. Sie ist nur auf diesem Gerät.'
       : 'Dein Speicher hat ' + n + ' Notizen nicht angenommen. Sie sind nur auf diesem Gerät.',
+    undeleted: n => n === 1
+      ? 'Dein Speicher hat eine Notiz nicht gelöscht, darum ist sie wieder da.'
+      : 'Dein Speicher hat ' + n + ' Notizen nicht gelöscht, darum sind sie wieder da.',
     failed: 'Deine letzte Änderung konnte nicht gespeichert werden. Kopiere den Text zur Sicherheit.'
   },
   fr: {
@@ -51,6 +57,9 @@ const translations = {
     refused: n => n === 1
       ? 'Votre stockage n’a pas accepté une note. Elle est seulement sur cet appareil.'
       : 'Votre stockage n’a pas accepté ' + n + ' notes. Elles sont seulement sur cet appareil.',
+    undeleted: n => n === 1
+      ? 'Votre stockage n’a pas supprimé une note, elle est donc de retour.'
+      : 'Votre stockage n’a pas supprimé ' + n + ' notes, elles sont donc de retour.',
     failed: 'Votre dernière modification n’a pas pu être enregistrée. Copiez le texte par précaution.'
   },
   ru: {
@@ -60,6 +69,7 @@ const translations = {
     stayed: n => 'Не удалось преобразовать, оставлены без изменений: ' + n + '.',
     unsent: n => 'Заметки с изменениями, которые пока есть только на этом устройстве: ' + n + '.',
     refused: n => 'Хранилище не приняло заметки, они есть только на этом устройстве: ' + n + '.',
+    undeleted: n => 'Хранилище не удалило заметки, поэтому они вернулись: ' + n + '.',
     failed: 'Не удалось сохранить последнее изменение. Скопируйте текст на всякий случай.'
   }
 }

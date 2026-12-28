@@ -260,6 +260,21 @@ test('lists notes without a date, and leaves notes without text alone', async ()
   expect(server.files.size).toBe(2)
 })
 
+test('brings a note back with its text if the storage does not delete it', async () => {
+  const server = pod()
+  const { fetch } = server
+  server.fetch = async (url, init = {}) => init.method === 'DELETE' ? new Response(null, { status: 403 }) : fetch(url, init)
+  const one = await device({ server })
+  await one.type('a', 'Precious')
+  await one.sync()
+  one.type('a', '')
+  one.shown.delete('a')
+  await one.notes.remove('a')
+  await one.sync()
+  expect(one.texts()).toEqual(['Precious'])
+  expect(one.status()).toMatchObject({ refused: [], undeleted: [expect.stringContaining('403')] })
+})
+
 test('moves older notes when asked, and only removes what was saved complete', async () => {
   const link = 'https://storage.example/public/documents/notes/shared/1'
   const json = jsonNotes({

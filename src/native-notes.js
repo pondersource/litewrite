@@ -35,16 +35,13 @@ module.exports = function nativeNotes ({ litewrite, notes, links, openSession, d
   let arriving = 0
 
   const session = openSession({
-    // What this page did itself is on the page already.
+    // What this page did itself is on the page already. Another tab counts as the storage.
     onChange: ({ origin }) => { if (origin === 'storage') refresh() },
     onStatus: current => {
       status = current
       refresh()
     }
   })
-  const tabs = typeof window !== 'undefined' && window.BroadcastChannel && new window.BroadcastChannel('litewrite:notes')
-  // Other tabs share the records, but do not hear about each other's changes.
-  if (tabs) tabs.onmessage = () => refresh()
 
   function details (sessionId) {
     try {
@@ -54,7 +51,7 @@ module.exports = function nativeNotes ({ litewrite, notes, links, openSession, d
 
   function keepDetails (note, values) {
     try {
-      device.setItem(PREFIX + note.sessionId, JSON.stringify({ ...details(note.sessionId), id: note.id, ...values }))
+      device.setItem(PREFIX + note.sessionId, JSON.stringify({ id: note.id, ...details(note.sessionId), ...values }))
     } catch {} // The note itself does not depend on it.
   }
 
@@ -225,8 +222,9 @@ module.exports = function nativeNotes ({ litewrite, notes, links, openSession, d
     onStatus({
       ...status,
       connected: Boolean(records && status.connected),
-      unsent: entries.filter(entry => entry.unsent).length,
-      errors: entries.filter(entry => entry.error).map(entry => entry.error),
+      unsent: records ? await records.unsent() : 0,
+      refused: entries.filter(entry => entry.error && entry.unsent).map(entry => entry.error),
+      undeleted: entries.filter(entry => entry.error && !entry.unsent).map(entry => entry.error),
       failed: failed.size,
       movable: (await movable()).length
     })
@@ -235,7 +233,6 @@ module.exports = function nativeNotes ({ litewrite, notes, links, openSession, d
 
   function changed () {
     changes++
-    if (tabs) tabs.postMessage('changed')
     reportSoon()
   }
 
@@ -289,9 +286,16 @@ module.exports = function nativeNotes ({ litewrite, notes, links, openSession, d
       return json.remove(id)
     }
     const current = await note.records.get(note.sessionId)
-    forget(note)
-    if (current && current.content !== note.stored && !isBlank(current.content)) return refreshSoon()
+    if (current && current.content !== note.stored && !isBlank(current.content)) {
+      forget(note)
+      return refreshSoon()
+    }
+    // Litewrite empties a note before it deletes it. If the storage refuses to
+    // delete it, it has to come back with its text.
+    const entry = (await note.records.list()).find(entry => entry.id === note.sessionId)
+    if (entry && entry.nativeId && entry.unsent) await note.records.revert(note.sessionId)
     await note.records.delete(note.sessionId)
+    forget(note)
     if (links.get(note.nativeId)) await links.set(note.nativeId, null)
     changed()
   }

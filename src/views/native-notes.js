@@ -25,13 +25,13 @@ module.exports = function nativeNotesView (move) {
   let stayed = 0
 
   function render () {
-    const { connected, error, unsent, errors, failed, movable } = last
+    const { connected, error, unsent, refused, undeleted, failed, movable } = last
     const lines = []
     if (failed) lines.push(lang.failed)
-    // Without a connection every note has an error, which says nothing about the note.
-    const reachable = connected && !error && navigator.onLine
-    if (!reachable && unsent) lines.push(lang.unsent(unsent))
-    if (reachable && errors.length) lines.push(lang.refused(errors.length) + ' (' + errors[0] + ')')
+    if (refused.length) lines.push(lang.refused(refused.length) + ' (' + refused[0] + ')')
+    if (undeleted.length) lines.push(lang.undeleted(undeleted.length) + ' (' + undeleted[0] + ')')
+    // While online a change is sent within seconds.
+    if (unsent > refused.length && (!connected || error || !navigator.onLine)) lines.push(lang.unsent(unsent - refused.length))
     // The error of being offline is no news.
     if (error && navigator.onLine) lines.push(error)
     problem.textContent = lines.join(' ')

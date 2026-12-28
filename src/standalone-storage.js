@@ -30,7 +30,6 @@ module.exports = function connectStandalone (litewrite) {
   })
   const show = nativeNotesView(documents.move)
   litewrite.on('ready', documents.start)
-  window.addEventListener('focus', documents.refresh)
 
   new Widget(rs, { solidProviders: { allowAnyProvider: true } }).attach('remotestorage-connect')
   rs.on('connected', () => litewrite.triggerConnected(rs.backend))
