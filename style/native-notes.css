@@ -1,0 +1,36 @@
+.native-notes {
+  clear: both;
+  margin: 0 4% 2% 4%;
+  color: #444;
+  font-size: 14px;
+}
+
+.native-notes p {
+  margin: 0 0 .5em 0;
+}
+
+.native-notes button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.native-notes [hidden] {
+  display: none;
+}
+
+/* Make room, so that this is not below the edge of the window. */
+.snap-content:has(.native-notes p:not([hidden])) .editor,
+.snap-content:has(.native-notes p:not([hidden])) .backdrop {
+  min-height: calc(88% - 80px);
+}
+
+@media print {
+  .native-notes {
+    display: none;
+  }
+}
