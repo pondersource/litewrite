@@ -26,6 +26,7 @@
     "build:atomic": "webpack --config scripts/webpack.atomic.js"
   },
   "dependencies": {
+    "@pondersource/notes-module": "file:vendor/pondersource-notes-module-0.1.0.tgz",
     "@pondersource/rs-apps": "file:vendor/pondersource-rs-apps-1.0.0.tgz",
     "express": "^5.2.1",
     "remotestoragejs": "file:vendor/remotestoragejs-2.0.0-beta.10-pondersource.10-atomic.1.tgz"
@@ -36,7 +37,6 @@
     "backbone": "^1.6.1",
     "backbone.localstorage": "^1.1.16",
     "jquery": "^4.0.0",
-    "remotestorage-module-documents": "^0.2.1",
     "remotestorage-widget": "file:vendor/remotestorage-widget-1.8.2-pondersource.6-atomic.1.tgz",
     "standard": "^17.1.2",
     "underscore": "^1.13.8",
