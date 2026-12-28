@@ -30,12 +30,7 @@ const config = {
   },
   plugins: [
     // remotestoragejs conditionally requires these modules that only exist in node/other environments
-    new webpack.IgnorePlugin({ resourceRegExp: /^(xmlhttprequest|\.\/lang)$/ }),
-    // remotestorage-module-documents still imports the removed `uuid/v4` deep import
-    new webpack.NormalModuleReplacementPlugin(
-      /^uuid\/v4$/,
-      path.join(root, 'lib/uuid-v4-shim.js')
-    )
+    new webpack.IgnorePlugin({ resourceRegExp: /^(xmlhttprequest|\.\/lang)$/ })
   ],
   module: {
     rules: [

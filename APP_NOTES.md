@@ -29,6 +29,9 @@ deliberately, not silently.
 ## Where things live
 
 - `src/` - app code (`litewrite.js` wires everything up in `main.js`)
+- `src/shared-notes.js` - stores notes through `@pondersource/notes-module`, in
+  the folder that Hyperdraft and Notes Together use too, and leaves the fields
+  of those apps alone
 - `lib/` - vendored/patched third-party code, aliased in webpack config
 - `scripts/webpack.config.js`, `scripts/server.js` - build and prod server
 - `style/`, `img/` - static assets copied straight into the deploy
