@@ -69,6 +69,7 @@ if (isProduction) {
       skipWaiting: false,
       additionalManifestEntries: [
         { url: 'style/litewrite.css', revision: hashFile('style/litewrite.css') },
+        { url: 'style/conflicts.css', revision: hashFile('style/conflicts.css') },
         ...precacheEntries('style', /\.(ttf|otf)$/),
         ...precacheEntries('img', /\.(png|svg)$/)
       ]

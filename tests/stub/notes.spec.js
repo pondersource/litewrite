@@ -148,6 +148,123 @@ test('a shared note is a public page, until it is unshared', async ({ page, stor
   await expect.poll(() => storage.paths('/public/')).toEqual([])
 })
 
+// Changes a note in the storage. The page only finds out when it syncs again.
+async function whileOffline (storage, edit, path, body) {
+  storage.offline = true
+  await edit()
+  storage.set(path, body && { type: 'application/json; charset=UTF-8', text: JSON.stringify(body) })
+  storage.offline = false
+  await storage.notify()
+}
+
+const notice = page => page.locator('.conflicts')
+
+test('an edit that lost to another device is replaced, and can be put back', async ({ page, storage, newDevice }) => {
+  const path = folder + 'plan'
+  await storage.write(path, note('plan', 'Plan'))
+  await open(page)
+  // Saved before the edit here, so its date is older.
+  const theirs = note('plan', 'Plan of the other device', { public: 'https://storage.test/their-page', isLocked: false })
+  await whileOffline(storage, async () => {
+    await editor(page).fill('My plan')
+    await expect(entry(page, 'My plan')).toBeVisible()
+  }, path, theirs)
+
+  await expect(editor(page)).toHaveValue('Plan of the other device')
+  await expect(page.locator('#entries .item')).toHaveText(['Plan of the other device'])
+  await expect(notice(page)).toContainText('“Plan of the other device” was also changed on another device. That version is shown now.')
+  // Nothing is written back.
+  await storage.notify()
+  expect(storage.json(path)).toEqual(theirs)
+
+  const other = await newDevice()
+  await open(other)
+  await page.getByRole('button', { name: 'Use my version' }).click()
+  await expect(notice(page)).toBeEmpty()
+  await expect(editor(page)).toHaveValue('My plan')
+  await expect.poll(() => storage.json(path)).toMatchObject({ content: 'My plan', title: 'My plan', isLocked: false })
+  await expect(editor(other)).toHaveValue('My plan')
+  await expect(notice(other)).toBeEmpty()
+})
+
+test('an edit of a note that was deleted elsewhere can be put back', async ({ page, storage }) => {
+  const path = folder + 'plan'
+  await storage.write(folder + 'other', note('other', 'Other note', { lastEdited: 1 }))
+  await storage.write(path, note('plan', 'Plan', { mimeType: 'text/markdown' }))
+  await open(page)
+  // The stand-in would save the edit again, but rs.js has a conflict here too.
+  const { sync } = storage
+  storage.sync = args => {
+    if (storage.offline || !args.changes.length || storage.read(path)) return sync.call(storage, args)
+    storage.sync = sync
+    const { answer } = sync.call(storage, { ...args, changes: [] })
+    return { answer: { ...answer, conflicts: [path] } }
+  }
+  await whileOffline(storage, async () => {
+    await editor(page).fill('My plan')
+    await expect(entry(page, 'My plan')).toBeVisible()
+  }, path, null)
+
+  await expect(editor(page)).toHaveValue('Other note')
+  await expect(page.locator('#entries .item')).toHaveText(['Other note'])
+  await expect(notice(page)).toContainText('“My plan” was deleted on another device.')
+  expect(storage.paths(folder)).toEqual([folder + 'other'])
+
+  await page.getByRole('button', { name: 'Use my version' }).click()
+  await expect(editor(page)).toHaveValue('My plan')
+  await expect.poll(() => storage.json(path)).toMatchObject({ content: 'My plan', mimeType: 'text/markdown' })
+})
+
+test('a note that was changed elsewhere while it was deleted here comes back', async ({ page, storage }) => {
+  const path = folder + 'plan'
+  await storage.write(folder + 'other', note('other', 'Other note', { lastEdited: 1 }))
+  await storage.write(path, note('plan', 'Plan'))
+  await open(page)
+  await whileOffline(storage, async () => {
+    page.once('dialog', dialog => dialog.accept())
+    await page.getByText('delete', { exact: true }).click()
+    await entry(page, 'Other note').click()
+    await expect(page.locator('#entries .item')).toHaveText(['Other note'])
+  }, path, note('plan', 'Plan of the other device'))
+
+  await expect(entry(page, 'Plan of the other device')).toBeVisible()
+  // The note that is open stays open.
+  await expect(editor(page)).toHaveValue('Other note')
+  await expect(notice(page)).toContainText('so it is back')
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(notice(page)).toBeEmpty()
+})
+
+test('a change from another device is not saved again', async ({ page, storage }) => {
+  const path = folder + 'plan'
+  await storage.write(path, note('plan', 'Plan'))
+  await open(page)
+  await storage.write(path, note('plan', 'Plan, changed', { lastEdited: Date.now() + 1 }))
+  const { revision } = storage.documents.get(path)
+  await expect(editor(page)).toHaveValue('Plan, changed')
+  // Lets the page save what it has to save.
+  await editor(page).fill('Plan, changed here too')
+  await expect.poll(() => storage.json(path).content).toBe('Plan, changed here too')
+  expect(Number(storage.documents.get(path).revision)).toBe(Number(revision) + 1)
+})
+
+test('text that is typed before the notes are loaded becomes a note', async ({ page, storage }) => {
+  await storage.write(folder + 'old', note('old', 'Older note'))
+  let release
+  const released = new Promise(resolve => { release = resolve })
+  const sync = storage.sync
+  storage.sync = async args => {
+    await released
+    return sync.call(storage, args).answer
+  }
+  await page.goto('/')
+  await editor(page).fill('Typed early')
+  release()
+  await expect(page.locator('#entries .item')).toHaveText(['Typed early', 'Older note'])
+  await expect(editor(page)).toHaveValue('Typed early')
+  await expect.poll(() => contents(storage).sort()).toEqual(['Older note', 'Typed early'])
+})
+
 test.describe('without a connection', () => {
   test.use({ connected: false })
 

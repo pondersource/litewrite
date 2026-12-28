@@ -4,6 +4,7 @@ module.exports = function connectStandalone (litewrite) {
   const Widget = require('remotestorage-widget')
   const State = require('./models/state')
   const sharedNotes = require('./shared-notes')
+  const withConflicts = require('./conflicts')
   const storageApiKeys = require('./storage-providers.json')
 
   RemoteStorage.Atomic.loadSDK = () => {
@@ -19,7 +20,7 @@ module.exports = function connectStandalone (litewrite) {
   rs.on('disconnected', litewrite.triggerDisconnected)
 
   return {
-    documents: sharedNotes(rs.documents.notes),
+    documents: withConflicts({ litewrite, notes: rs.documents.notes, documents: sharedNotes(rs.documents.notes) }),
     publicDocuments: rs.documents.publicPages,
     state: new State()
   }

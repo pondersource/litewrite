@@ -37,6 +37,11 @@ deliberately, not silently.
 - `src/shared-notes.js` - stores notes through `@pondersource/notes-module`, in
   the folder that Hyperdraft and Notes Together use too, and leaves the fields
   of those apps alone
+- `src/conflicts.js` - when a note changed here and elsewhere, shows the version
+  of the storage and a notice with a button to use the replaced one
+- The Atomic drive version is built from the same `src/`, `index.html` body and
+  `style/litewrite.css`. A change there changes its checksum, so what only this
+  version needs is in files of its own
 - `lib/` - vendored/patched third-party code, aliased in webpack config
 - `scripts/webpack.config.js`, `scripts/server.js` - build and prod server
 - `style/`, `img/` - static assets copied straight into the deploy

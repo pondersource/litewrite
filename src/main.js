@@ -1,5 +1,6 @@
 const _ = require('underscore')
 const Backbone = require('backbone')
+const { v4: uuid } = require('uuid')
 const Litewrite = require('./litewrite')
 const Router = require('./router')
 const utils = require('./utils')
@@ -25,9 +26,18 @@ function showRemoteUpdate (id) {
     .trigger('update')
 }
 
+// What was typed before the notes were loaded becomes a note of its own.
+function keepEarlyText (fields) {
+  const doc = litewrite.docs.add({ ...fields, id: uuid() })
+  doc.save()
+  litewrite.open(doc.id)
+}
+
 const litewrite = new Litewrite(connectStandalone).on('ready', () => {
+  const early = litewrite.doc.id ? undefined : litewrite.doc.toJSON()
   window.location.hash = originalHash
   Backbone.history.start()
+  if (early && early.content.trim()) keepEarlyText(early)
   litewrite.docs.on('remoteUpdate', showRemoteUpdate)
 })
 litewrite.router = new Router({ litewrite })

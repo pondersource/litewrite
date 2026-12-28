@@ -1,0 +1,62 @@
+.conflicts {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  z-index: 10;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  max-height: 50%;
+  overflow: auto;
+  transform: translateX(-50%);
+  font-size: 16px;
+}
+
+.conflicts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  position: relative;
+  margin: 10px;
+  padding: 12px 48px 12px 16px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  background: #fff;
+  color: #444;
+}
+
+.conflicts p {
+  flex: 1 1 260px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.conflicts button {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: #000;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.conflicts button:hover {
+  text-decoration: underline;
+}
+
+.conflicts .close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 40px;
+  color: #444;
+  font-size: 20px;
+}
+
+@media print {
+  .conflicts {
+    display: none;
+  }
+}
