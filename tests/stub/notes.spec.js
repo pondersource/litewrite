@@ -192,14 +192,6 @@ test('an edit of a note that was deleted elsewhere can be put back', async ({ pa
   await storage.write(folder + 'other', note('other', 'Other note', { lastEdited: 1 }))
   await storage.write(path, note('plan', 'Plan', { mimeType: 'text/markdown' }))
   await open(page)
-  // The stand-in would save the edit again, but rs.js has a conflict here too.
-  const { sync } = storage
-  storage.sync = args => {
-    if (storage.offline || !args.changes.length || storage.read(path)) return sync.call(storage, args)
-    storage.sync = sync
-    const { answer } = sync.call(storage, { ...args, changes: [] })
-    return { answer: { ...answer, conflicts: [path] } }
-  }
   await whileOffline(storage, async () => {
     await editor(page).fill('My plan')
     await expect(entry(page, 'My plan')).toBeVisible()
