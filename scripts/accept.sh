@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Tier 2 acceptance suite: litewrite + a real remoteStorage server + Playwright,
 # all as containers. The single entry point for both a laptop and CI -
-# `make accept` and `npm run test:accept` both just call this. See CLAUDE.md.
+# `make accept` and `npm run test:accept` both just call this. See APP_NOTES.md.
 set -eu
 
 compose="docker compose -f docker-compose.acceptance.yml"
