@@ -2,8 +2,22 @@ const os = require('os')
 const path = require('path')
 const { defineConfig, devices } = require('@playwright/test')
 
+const browser = {
+  ...devices['Desktop Chrome'],
+  launchOptions: {
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH
+  }
+}
+
+const app = (port, env) => ({
+  command: `npm run dev -- --port ${port}`,
+  env,
+  url: `http://localhost:${port}`,
+  reuseExistingServer: !process.env.CI,
+  timeout: 120 * 1000
+})
+
 module.exports = defineConfig({
-  testDir: './tests/smoke',
   // Keep test artifacts outside the repo: webpack-dev-server serves the repo
   // root as static content, and writes under it during a run would trigger
   // spurious live-reloads mid-test.
@@ -16,24 +30,23 @@ module.exports = defineConfig({
     timeout: 10 * 1000
   },
   use: {
-    baseURL: 'http://localhost:8000',
     trace: 'on-first-retry'
   },
   projects: [
     {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        launchOptions: {
-          executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH
-        }
-      }
+      name: 'smoke',
+      testDir: './tests/smoke',
+      use: { ...browser, baseURL: 'http://localhost:8000' }
+    },
+    {
+      name: 'stub',
+      testDir: './tests/stub',
+      use: { ...browser, baseURL: 'http://localhost:8240', serviceWorkers: 'block' }
     }
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:8000',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000
-  }
+  webServer: [
+    app(8000),
+    // RS_STUB replaces rs.js with tests/rs-stub, see scripts/webpack.config.js.
+    app(8240, { RS_STUB: '1' })
+  ]
 })
