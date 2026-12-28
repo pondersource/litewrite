@@ -53,7 +53,8 @@
       "service-worker.js",
       "litewrite.min.js",
       "workbox-*.js",
-      "atomic/litewrite-*.js"
+      "atomic/litewrite-*.js",
+      "tests/rs-stub"
     ]
   }
 }
