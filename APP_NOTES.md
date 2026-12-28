@@ -37,6 +37,14 @@ deliberately, not silently.
 - `src/shared-notes.js` - stores notes through `@pondersource/notes-module`, in
   the folder that Hyperdraft and Notes Together use too, and leaves the fields
   of those apps alone
+- `src/native-notes.js` - on Solid, LWS, NextGraph and Atomic, new notes are
+  saved in the format of the storage, with `notesSession` from the same module.
+  JSON notes stay where they are until the person converts them. The address of
+  a shared note is kept in `/documents/litewrite/` (`src/share-links.js`), and
+  the position of the cursor on the device
+- The Atomic drive version is built from the same `src/`, `index.html` body and
+  `style/litewrite.css`. A change there changes its checksum, so the code above
+  is in files that it does not use
 - `lib/` - vendored/patched third-party code, aliased in webpack config
 - `scripts/webpack.config.js`, `scripts/server.js` - build and prod server
 - `style/`, `img/` - static assets copied straight into the deploy
