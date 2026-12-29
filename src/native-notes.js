@@ -82,7 +82,7 @@ module.exports = function nativeNotes ({ litewrite, notes, links, openSession, d
       // The title follows the text when it is sent.
       title: (!unsent && record.title) || titleOf(record.content),
       content: record.content,
-      // Atomic has no place for the date.
+      // Atomic has no place for the date of the last edit.
       lastEdited: record.lastEdited || lastEdited || null,
       cursorPos: cursorPos || 0,
       public: links.get(note.nativeId) || null
@@ -210,7 +210,7 @@ module.exports = function nativeNotes ({ litewrite, notes, links, openSession, d
 
   /** The JSON notes that `move` can move. */
   async function movable () {
-    // An Atomic article has no place for the dates that every JSON note has.
+    // Every JSON note has the date of its last edit, and Atomic has no published property for that yet.
     if (!session.current || session.backend === 'atomic') return []
     return _.values(await notes.getAll(false))
       .filter(note => !isBlank(note.content) && !refused.has(note.id))
